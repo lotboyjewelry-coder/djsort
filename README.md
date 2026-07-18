@@ -33,14 +33,28 @@ djsort undo  /Volumes/DJSTICK          # reverse the last apply, any time
 - Never enters `PIONEER/`, `_Serato_/`, `Engine Library/`, or other database folders.
 - If the stick is a **Rekordbox export**, tracks inside `Contents/` are referenced by
   the CDJ database — djsort leaves them alone (override: `--force-dj-db`).
-- Detects Serato / Engine libraries and warns before you orphan crate references.
+- If **Serato or Engine** libraries are present, their crates reference files *anywhere*
+  on the drive — so in-place moves are disabled entirely. Use `--dest` to copy-organize
+  (breaks nothing), or `--force-dj-db` if you truly want to orphan the crates.
 
 ## Safety model
 
 - Dry run is the **default** — nothing moves without `--apply`.
-- Nothing is ever deleted, period.
-- Every move is journaled to `djsort_log.json` on the drive itself;
-  `djsort undo` reverses the last session (repeat to walk further back).
+- Nothing is ever deleted, period. Undo removes a *copy* it made only if the file
+  is byte-for-byte unchanged since.
+- Every move is journaled to `djsort_log.json` on the drive itself using
+  **drive-relative paths** (survives the stick being remounted under a new name)
+  with size checks on every reversal; `djsort undo` reverses the last session,
+  and a partial undo keeps the journal so you can fix the problem and retry.
+- A lock file stops two djsorts from fighting over one drive, targets are
+  re-checked at move time so nothing is ever overwritten, and the journal is
+  flushed incrementally during long runs.
+
+## Tests
+
+`python3 test_djsort.py` — 34 regression tests born from an adversarial
+review pass (mount renames, hostile journals, Serato sticks, partial undos,
+clobber races, corrupt logs, `50 Cent` filenames, Traktor Open Key tags…).
 
 ## Install
 
